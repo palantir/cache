@@ -37,6 +37,7 @@ import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.ParameterizedTypeTree;
+import com.sun.source.tree.ReturnTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
@@ -44,9 +45,12 @@ import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Symbol.VarSymbol;
+import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.processing.JavacProcessingEnvironment;
+import com.sun.tools.javac.tree.JCTree.JCMemberReference;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -264,10 +268,7 @@ public final class CaffeineLoadingCacheRefactoring extends BugChecker
             return Description.NO_MATCH;
         }
 
-        // only proceed if the loader argument is a lambda or method reference; explicit CacheLoader subtypes
-        // cannot be automatically rewritten to com.palantir.cache.CacheLoader
-        ExpressionTree loaderArg = Iterables.getOnlyElement(tree.getArguments());
-        if (!(loaderArg instanceof LambdaExpressionTree) && !(loaderArg instanceof MemberReferenceTree)) {
+        if (!canMigrateLoader(tree, state)) {
             return Description.NO_MATCH;
         }
 
@@ -308,6 +309,21 @@ public final class CaffeineLoadingCacheRefactoring extends BugChecker
                 .orElse(Description.NO_MATCH);
     }
 
+    private static boolean canMigrateLoader(MethodInvocationTree build, VisitorState state) {
+        ExpressionTree loader = Iterables.getOnlyElement(build.getArguments());
+        Collection<Type> thrownTypes;
+        if (loader instanceof LambdaExpressionTree lambda) {
+            thrownTypes = ASTHelpers.getThrownExceptions(lambda.getBody(), state);
+        } else if (loader instanceof JCMemberReference reference) {
+            thrownTypes = reference.referentType.getThrownTypes();
+        } else {
+            // An explicit Caffeine CacheLoader does not implement the Palantir loader interface.
+            return false;
+        }
+        // Palantir's CacheLoader.load does not declare checked exceptions.
+        return thrownTypes.stream().noneMatch(type -> ASTHelpers.isCheckedExceptionType(type, state));
+    }
+
     private boolean usesBannedCacheMethodsOrEscapes(VarSymbol varSymbol, VisitorState state) {
         if (varSymbol == null) {
             return false;
@@ -342,6 +358,14 @@ public final class CaffeineLoadingCacheRefactoring extends BugChecker
                                     }
                                 }
                                 return super.visitMethodInvocation(tree, null);
+                            }
+
+                            @Override
+                            public Boolean visitReturn(ReturnTree tree, Void _unused) {
+                                if (varSymbol.equals(ASTHelpers.getSymbol(tree.getExpression()))) {
+                                    return true;
+                                }
+                                return super.visitReturn(tree, null);
                             }
 
                             @Override
