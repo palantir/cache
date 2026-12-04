@@ -362,6 +362,7 @@ public final class CaffeineLoadingCacheRefactoring extends BugChecker
 
                             @Override
                             public Boolean visitReturn(ReturnTree tree, Void _unused) {
+                                // A method returning the cache itself may declare a Caffeine return type.
                                 if (varSymbol.equals(ASTHelpers.getSymbol(tree.getExpression()))) {
                                     return true;
                                 }
