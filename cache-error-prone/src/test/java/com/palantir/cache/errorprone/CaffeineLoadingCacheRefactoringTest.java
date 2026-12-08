@@ -35,6 +35,52 @@ final class CaffeineLoadingCacheRefactoringTest {
     }
 
     @Test
+    void onlyMigrateLoadersWithoutEscapingCheckedExceptions() {
+        assertCompiles("Test.java", """
+            import com.github.benmanes.caffeine.cache.Caffeine;
+            import com.github.benmanes.caffeine.cache.LoadingCache;
+            import java.io.IOException;
+            class Test {
+                private LoadingCache<String, String> checkedReference = Caffeine.newBuilder().build(this::read);
+                private LoadingCache<String, String> checkedLambda = Caffeine.newBuilder().build(key -> read(key));
+                // BUG: Diagnostic contains: candidate for conversion
+                private LoadingCache<String, String> caught = Caffeine.newBuilder().build(key -> {
+                    try {
+                        return read(key);
+                    } catch (IOException e) {
+                        return key;
+                    }
+                });
+                // BUG: Diagnostic contains: candidate for conversion
+                private LoadingCache<String, String> unchecked = Caffeine.newBuilder().build(this::lookup);
+                // BUG: Diagnostic contains: candidate for conversion
+                private LoadingCache<String, String> uncheckedLambda = Caffeine.newBuilder().build(key -> {
+                    throw new IllegalStateException();
+                });
+                private String read(String key) throws IOException { return key; }
+                private String lookup(String key) throws IllegalStateException { return key; }
+            }
+            """);
+    }
+
+    @Test
+    void skipsReturnedCachesButMigratesCacheUsedForLookup() {
+        assertCompiles("Test.java", """
+            import com.github.benmanes.caffeine.cache.Caffeine;
+            import com.github.benmanes.caffeine.cache.LoadingCache;
+            class Test {
+                private LoadingCache<String, String> first = Caffeine.newBuilder().build(key -> key);
+                private LoadingCache<String, String> second = Caffeine.newBuilder().build(key -> key);
+                // BUG: Diagnostic contains: candidate for conversion
+                private LoadingCache<String, String> lookup = Caffeine.newBuilder().build(key -> key);
+                LoadingCache<String, String> getFirst() { return first; }
+                LoadingCache<String, String> getSecond() { return this.second; }
+                String getValue(String key) { return lookup.get(key); }
+            }
+            """);
+    }
+
+    @Test
     void disallowed_cache_methods() {
         // language=java
         String input = """
