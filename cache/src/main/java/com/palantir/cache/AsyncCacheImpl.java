@@ -61,7 +61,7 @@ class AsyncCacheImpl<K, V> implements AsyncCache<K, V> {
 
     @Override
     public Future<V> getAsync(K key, Function<? super K, ? extends V> mappingFunction) {
-        return getAsyncInternal(key, mappingFunction).copy();
+        return getAsyncInternal(key, mappingFunction);
     }
 
     private CompletableFuture<V> getAsyncInternal(K key, Function<? super K, ? extends V> mappingFunction) {
