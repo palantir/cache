@@ -28,15 +28,15 @@ com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava (1 c
 
 com.google.j2objc:j2objc-annotations:3.1 (1 constraints: b809f1a0)
 
-com.palantir.safe-logging:logger:3.22.0 (4 constraints: 753c130d)
+com.palantir.safe-logging:logger:3.23.0 (4 constraints: 753c130d)
 
-com.palantir.safe-logging:logger-slf4j:3.22.0 (1 constraints: 320e9150)
+com.palantir.safe-logging:logger-slf4j:3.23.0 (1 constraints: 330e9450)
 
-com.palantir.safe-logging:logger-spi:3.22.0 (2 constraints: 731e78b0)
+com.palantir.safe-logging:logger-spi:3.23.0 (2 constraints: 751eaeb0)
 
-com.palantir.safe-logging:preconditions:3.22.0 (7 constraints: c866c4d0)
+com.palantir.safe-logging:preconditions:3.23.0 (7 constraints: ca66bdd2)
 
-com.palantir.safe-logging:safe-logging:3.22.0 (10 constraints: d59576b1)
+com.palantir.safe-logging:safe-logging:3.23.0 (10 constraints: da95d3b7)
 
 com.palantir.tracing:tracing:6.44.0 (1 constraints: 40055f3b)
 
@@ -88,7 +88,7 @@ com.google.testing.compile:compile-testing:0.24.0 (1 constraints: 8c149e75)
 
 com.google.truth:truth:1.4.5 (2 constraints: 7c26696b)
 
-com.palantir.safe-logging:preconditions-assertj:3.22.0 (1 constraints: 39053f3b)
+com.palantir.safe-logging:preconditions-assertj:3.23.0 (1 constraints: 3a05423b)
 
 junit:junit:4.13.2 (3 constraints: 6d31ed4f)
 
